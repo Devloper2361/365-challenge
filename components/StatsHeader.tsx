@@ -14,6 +14,7 @@ interface StatsHeaderProps {
   stats: OverallStats;
   currency: CurrencyCode;
   isOnline?: boolean;
+  ringReady?: boolean;
 }
 
 const RING_SIZE = 108;
@@ -22,12 +23,18 @@ const RING_RADIUS = (RING_SIZE - RING_STROKE) / 2;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 const MILESTONE_TICKS = [25, 50, 75, 100] as const;
 
-export function StatsHeader({ stats, currency, isOnline = true }: StatsHeaderProps) {
+export function StatsHeader({
+  stats,
+  currency,
+  isOnline = true,
+  ringReady = true,
+}: StatsHeaderProps) {
   const symbol = CURRENCIES[currency].symbol;
   const clampedPct = Math.min(100, Math.max(0, stats.percentComplete));
+  const animatedPct = ringReady ? clampedPct : 0;
   const formattedPct = stats.percentComplete.toFixed(1);
   const strokeDashoffset =
-    RING_CIRCUMFERENCE * (1 - clampedPct / 100);
+    RING_CIRCUMFERENCE * (1 - animatedPct / 100);
   const milestone = getNextMilestoneInfo(stats);
 
   return (
@@ -102,7 +109,7 @@ export function StatsHeader({ stats, currency, isOnline = true }: StatsHeaderPro
                 strokeLinecap="round"
                 strokeDasharray={RING_CIRCUMFERENCE}
                 strokeDashoffset={strokeDashoffset}
-                className="stroke-[#10B981] transition-[stroke-dashoffset] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                className="stroke-[#10B981] transition-[stroke-dashoffset] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
               />
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
@@ -180,8 +187,8 @@ export function StatsHeader({ stats, currency, isOnline = true }: StatsHeaderPro
             className="relative h-1 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800"
           >
             <div
-              className="h-full w-full origin-left rounded-full bg-[#10B981] transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
-              style={{ transform: `scaleX(${clampedPct / 100})` }}
+              className="h-full w-full origin-left rounded-full bg-[#10B981] transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
+              style={{ transform: `scaleX(${animatedPct / 100})` }}
             />
             {MILESTONE_TICKS.slice(0, 3).map((tick) => (
               <span

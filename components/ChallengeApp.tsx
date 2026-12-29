@@ -41,12 +41,27 @@ import type {
 import { ConfirmModal } from './ConfirmModal';
 import { ControlsBar } from './ControlsBar';
 import { DayTile } from './DayTile';
+import { LaunchIntro } from './LaunchIntro';
 import { MonthlyView } from './MonthlyView';
 import { StatsHeader } from './StatsHeader';
 import { SurpriseBanner } from './SurpriseBanner';
 import { usePwa } from '@/hooks/usePwa';
 import { Toast, type ToastMessage } from './Toast';
 import { TopHeader } from './TopHeader';
+
+const INTRO_SESSION_KEY = 'challenge365_intro_seen';
+
+function shouldPlayIntroOnMount(): boolean {
+  try {
+    if (typeof window === 'undefined') return false;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      return false;
+    }
+    return window.sessionStorage.getItem(INTRO_SESSION_KEY) !== '1';
+  } catch {
+    return false;
+  }
+}
 
 interface UndoRecord {
   day: number;
@@ -70,11 +85,21 @@ export function ChallengeApp() {
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [feedback, setFeedback] = useState<FeedbackNotice | null>(null);
+  const [introState, setIntroState] = useState(() => {
+    const play = shouldPlayIntroOnMount();
+    return {
+      visible: play,
+      revealed: !play,
+      staggering: false,
+      instanceKey: 0,
+    };
+  });
 
   const undoRef = useRef<UndoRecord | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const highlightTimerRef = useRef<number | null>(null);
   const popTimerRef = useRef<number | null>(null);
+  const staggerTimerRef = useRef<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const toastCounterRef = useRef(0);
 
@@ -87,6 +112,16 @@ export function ChallengeApp() {
       root.classList.remove('dark');
     }
   }, [settings.theme]);
+
+  // Persist sessionStorage flag once intro has been shown (Strict Mode safe)
+  useEffect(() => {
+    if (!introState.visible) return;
+    try {
+      window.sessionStorage.setItem(INTRO_SESSION_KEY, '1');
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, [introState.visible]);
 
   useEffect(() => {
     saveSettings(settings);
@@ -101,6 +136,7 @@ export function ChallengeApp() {
       if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
       if (highlightTimerRef.current !== null) window.clearTimeout(highlightTimerRef.current);
       if (popTimerRef.current !== null) window.clearTimeout(popTimerRef.current);
+      if (staggerTimerRef.current !== null) window.clearTimeout(staggerTimerRef.current);
     };
   }, []);
 
@@ -386,7 +422,48 @@ export function ChallengeApp() {
     return ALL_DAYS.filter((day) => !progress[day]?.paid);
   }, [filterMode, progress]);
 
+  const handleIntroRevealStart = useCallback(() => {
+    if (staggerTimerRef.current !== null) {
+      window.clearTimeout(staggerTimerRef.current);
+    }
+    setIntroState((prev) => ({
+      ...prev,
+      revealed: true,
+      staggering: true,
+    }));
+    staggerTimerRef.current = window.setTimeout(() => {
+      setIntroState((prev) => ({
+        ...prev,
+        staggering: false,
+      }));
+    }, 700);
+  }, []);
+
+  const handleIntroComplete = useCallback(() => {
+    setIntroState((prev) => ({
+      ...prev,
+      visible: false,
+      revealed: true,
+    }));
+  }, []);
+
+  const handleReplayIntro = useCallback(() => {
+    if (staggerTimerRef.current !== null) {
+      window.clearTimeout(staggerTimerRef.current);
+      staggerTimerRef.current = null;
+    }
+    dismissToast();
+    setIntroState((prev) => ({
+      visible: true,
+      revealed: false,
+      staggering: false,
+      instanceKey: prev.instanceKey + 1,
+    }));
+  }, [dismissToast]);
+
   const isAllCompleteVisible = showCompleteBanner && stats.isAllComplete;
+  const hiddenWhileIntro = !introState.revealed ? 'opacity-0' : '';
+  const staggerClass = introState.staggering ? 'reveal-stagger' : '';
 
   return (
     <div className="min-h-screen bg-[#FAFAF9] text-[#09090B] transition-colors duration-200 dark:bg-[#09090B] dark:text-[#FAFAFA]">
@@ -411,15 +488,27 @@ export function ChallengeApp() {
         onExport={handleExport}
         onImport={handleImportClick}
         onResetClick={() => setIsResetModalOpen(true)}
+        onReplayIntro={handleReplayIntro}
         offlineStatus={offlineStatus}
         canInstall={canInstall}
         onInstall={promptInstall}
+        revealClassName={`${hiddenWhileIntro} ${staggerClass}`}
       />
 
       {/* Main Content */}
       <main className="safe-x safe-bottom mx-auto max-w-6xl space-y-6 pt-6 pb-24 sm:space-y-7 sm:pt-8 sm:pb-28">
         {/* Editorial Hero Progress Card */}
-        <StatsHeader stats={stats} currency={settings.currency} isOnline={isOnline} />
+        <div
+          className={`${hiddenWhileIntro} ${staggerClass}`}
+          style={introState.staggering ? { animationDelay: '55ms' } : undefined}
+        >
+          <StatsHeader
+            stats={stats}
+            currency={settings.currency}
+            isOnline={isOnline}
+            ringReady={introState.revealed}
+          />
+        </div>
 
         {/* Import / Export / Reset Feedback Banner */}
         {feedback && (
@@ -450,48 +539,54 @@ export function ChallengeApp() {
           </div>
         )}
 
-        {/* Mobile-only Grid | Monthly toggle so header title never truncates */}
-        <div className="flex justify-center md:hidden">
-          <div
-            role="group"
-            aria-label="Calendar view mode"
-            className="inline-flex w-full max-w-xs items-center rounded-full border border-zinc-950/[0.06] bg-zinc-100/90 p-0.5 dark:border-white/[0.08] dark:bg-zinc-900"
-          >
-            <button
-              type="button"
-              onClick={() => handleViewModeChange('grid')}
-              aria-pressed={settings.viewMode === 'grid'}
-              className={`inline-flex h-8 flex-1 items-center justify-center whitespace-nowrap rounded-full px-4 text-xs font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 ${
-                settings.viewMode === 'grid'
-                  ? 'bg-white text-[#09090B] shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:bg-zinc-800 dark:text-[#FAFAFA]'
-                  : 'text-[#71717A] hover:text-[#09090B] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
-              }`}
+        {/* Controls group (mobile toggle + pill controls bar) */}
+        <div
+          className={`space-y-6 sm:space-y-7 ${hiddenWhileIntro} ${staggerClass}`}
+          style={introState.staggering ? { animationDelay: '110ms' } : undefined}
+        >
+          {/* Mobile-only Grid | Monthly toggle so header title never truncates */}
+          <div className="flex justify-center md:hidden">
+            <div
+              role="group"
+              aria-label="Calendar view mode"
+              className="inline-flex w-full max-w-xs items-center rounded-full border border-zinc-950/[0.06] bg-zinc-100/90 p-0.5 dark:border-white/[0.08] dark:bg-zinc-900"
             >
-              Grid
-            </button>
-            <button
-              type="button"
-              onClick={() => handleViewModeChange('monthly')}
-              aria-pressed={settings.viewMode === 'monthly'}
-              className={`inline-flex h-8 flex-1 items-center justify-center whitespace-nowrap rounded-full px-4 text-xs font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 ${
-                settings.viewMode === 'monthly'
-                  ? 'bg-white text-[#09090B] shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:bg-zinc-800 dark:text-[#FAFAFA]'
-                  : 'text-[#71717A] hover:text-[#09090B] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
-              }`}
-            >
-              Monthly
-            </button>
+              <button
+                type="button"
+                onClick={() => handleViewModeChange('grid')}
+                aria-pressed={settings.viewMode === 'grid'}
+                className={`inline-flex h-8 flex-1 items-center justify-center whitespace-nowrap rounded-full px-4 text-xs font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 ${
+                  settings.viewMode === 'grid'
+                    ? 'bg-white text-[#09090B] shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:bg-zinc-800 dark:text-[#FAFAFA]'
+                    : 'text-[#71717A] hover:text-[#09090B] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
+                }`}
+              >
+                Grid
+              </button>
+              <button
+                type="button"
+                onClick={() => handleViewModeChange('monthly')}
+                aria-pressed={settings.viewMode === 'monthly'}
+                className={`inline-flex h-8 flex-1 items-center justify-center whitespace-nowrap rounded-full px-4 text-xs font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 ${
+                  settings.viewMode === 'monthly'
+                    ? 'bg-white text-[#09090B] shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:bg-zinc-800 dark:text-[#FAFAFA]'
+                    : 'text-[#71717A] hover:text-[#09090B] dark:text-[#A1A1AA] dark:hover:text-[#FAFAFA]'
+                }`}
+              >
+                Monthly
+              </button>
+            </div>
           </div>
-        </div>
 
-        {/* Refined Single-Line Pill Controls Bar */}
-        <ControlsBar
-          filterMode={filterMode}
-          onFilterModeChange={setFilterMode}
-          stats={stats}
-          onQuickMark={handleQuickMark}
-          onSurpriseMe={handleSurpriseMe}
-        />
+          {/* Refined Single-Line Pill Controls Bar */}
+          <ControlsBar
+            filterMode={filterMode}
+            onFilterModeChange={setFilterMode}
+            stats={stats}
+            onQuickMark={handleQuickMark}
+            onSurpriseMe={handleSurpriseMe}
+          />
+        </div>
 
         {/* Surprise Me / All Complete Floating Card */}
         <SurpriseBanner
@@ -507,6 +602,10 @@ export function ChallengeApp() {
         />
 
         {/* Active Calendar View */}
+        <div
+          className={`${hiddenWhileIntro} ${staggerClass}`}
+          style={introState.staggering ? { animationDelay: '165ms' } : undefined}
+        >
         {settings.viewMode === 'grid' ? (
           <section
             aria-label="365-day investment grid"
@@ -598,6 +697,7 @@ export function ChallengeApp() {
             />
           </section>
         )}
+        </div>
 
         {/* Quiet minimal footer note */}
         <p className="text-center text-[11px] text-[#71717A]/80 dark:text-[#A1A1AA]/70">
@@ -628,6 +728,16 @@ export function ChallengeApp() {
 
       {/* Frosted Glass Undo & Milestone Toast */}
       <Toast toast={toast} onUndo={handleUndo} onDismiss={dismissToast} />
+
+      {/* Minimal Launch Intro Animation Overlay */}
+      {introState.visible && (
+        <LaunchIntro
+          key={introState.instanceKey}
+          currency={settings.currency}
+          onRevealStart={handleIntroRevealStart}
+          onComplete={handleIntroComplete}
+        />
+      )}
     </div>
   );
 }

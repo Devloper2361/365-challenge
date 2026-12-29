@@ -7,6 +7,7 @@ import {
   LayoutGrid,
   Moon,
   MoreHorizontal,
+  Play,
   RotateCcw,
   Smartphone,
   Sun,
@@ -26,9 +27,11 @@ interface TopHeaderProps {
   onExport: () => void;
   onImport: () => void;
   onResetClick: () => void;
+  onReplayIntro: () => void;
   offlineStatus: OfflineStatus;
   canInstall: boolean;
   onInstall: () => void;
+  revealClassName?: string;
 }
 
 export function TopHeader({
@@ -41,9 +44,11 @@ export function TopHeader({
   onExport,
   onImport,
   onResetClick,
+  onReplayIntro,
   offlineStatus,
   canInstall,
   onInstall,
+  revealClassName = '',
 }: TopHeaderProps) {
   const offlineLabel =
     offlineStatus === 'ready'
@@ -85,7 +90,9 @@ export function TopHeader({
 
   return (
     <header className="safe-top sticky top-0 z-30 border-b border-zinc-950/[0.06] bg-[#FAFAF9]/85 backdrop-blur-md dark:border-white/[0.08] dark:bg-[#09090B]/85">
-      <div className="safe-x mx-auto flex max-w-6xl items-center justify-between gap-3 py-3 sm:py-3.5">
+      <div
+        className={`safe-x mx-auto flex max-w-6xl items-center justify-between gap-3 py-3 sm:py-3.5 ${revealClassName}`}
+      >
         {/* Left: minimal emerald grid mark + crisp title */}
         <div className="flex min-w-0 items-center gap-2.5">
           <div
@@ -250,6 +257,22 @@ export function TopHeader({
 
                 <div className="my-1 border-t border-zinc-950/[0.06] dark:border-white/[0.08]" />
 
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onReplayIntro();
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-medium text-[#09090B] transition-colors hover:bg-zinc-100 focus-visible:bg-zinc-100 focus-visible:outline-none dark:text-[#FAFAFA] dark:hover:bg-zinc-800/80 dark:focus-visible:bg-zinc-800/80"
+                >
+                  <Play
+                    className="h-3.5 w-3.5 shrink-0 text-[#71717A] dark:text-[#A1A1AA]"
+                    aria-hidden="true"
+                  />
+                  <span>Replay intro</span>
+                </button>
+
                 {canInstall && (
                   <button
                     type="button"
@@ -258,12 +281,14 @@ export function TopHeader({
                       setMenuOpen(false);
                       onInstall();
                     }}
-                    className="mb-1 flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-medium text-emerald-700 transition-colors hover:bg-emerald-50 focus-visible:bg-emerald-50 focus-visible:outline-none dark:text-emerald-400 dark:hover:bg-emerald-950/40 dark:focus-visible:bg-emerald-950/40"
+                    className="mt-0.5 flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-medium text-emerald-700 transition-colors hover:bg-emerald-50 focus-visible:bg-emerald-50 focus-visible:outline-none dark:text-emerald-400 dark:hover:bg-emerald-950/40 dark:focus-visible:bg-emerald-950/40"
                   >
                     <Smartphone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>Install App</span>
                   </button>
                 )}
+
+                <div className="my-1 border-t border-zinc-950/[0.06] dark:border-white/[0.08]" />
 
                 <div className="px-3 py-1.5">
                   <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#71717A] dark:text-[#A1A1AA]">

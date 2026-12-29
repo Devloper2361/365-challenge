@@ -1,4 +1,4 @@
-const CACHE_VERSION = '365-challenge-v1';
+const CACHE_VERSION = '365-challenge-v2';
 const CACHE_PREFIX = '365-challenge-';
 
 const CORE_ASSETS = [
