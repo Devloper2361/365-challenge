@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { TOTAL_DAYS, TOTAL_GOAL, formatCurrency } from '@/lib/challenge';
 import type { CurrencyCode } from '@/types/challenge';
+import { BrandMark } from './BrandMark';
 
 interface LaunchIntroProps {
   currency: CurrencyCode;
@@ -11,24 +12,11 @@ interface LaunchIntroProps {
   onComplete: () => void;
 }
 
-const EXIT_START_MS = 1400;
-const AUTO_UNMOUNT_MS = 1840;
+const EXIT_START_MS = 1480;
+const AUTO_UNMOUNT_MS = 1920;
 const SKIP_UNMOUNT_MS = 240;
-const COUNTER_START_MS = 350;
-const COUNTER_DURATION_MS = 620;
-
-// 3x3 calendar cells arranged with diagonal wave index (row + col: 0..4)
-const GRID_CELLS = [
-  { key: '0-0', x: 10, y: 10, wave: 0 },
-  { key: '0-1', x: 25, y: 10, wave: 1 },
-  { key: '0-2', x: 40, y: 10, wave: 2 },
-  { key: '1-0', x: 10, y: 25, wave: 1 },
-  { key: '1-1', x: 25, y: 25, wave: 2 },
-  { key: '1-2', x: 40, y: 25, wave: 3 },
-  { key: '2-0', x: 10, y: 40, wave: 2 },
-  { key: '2-1', x: 25, y: 40, wave: 3 },
-  { key: '2-2', x: 40, y: 40, wave: 4 },
-] as const;
+const COUNTER_START_MS = 520;
+const COUNTER_DURATION_MS = 640;
 
 export function LaunchIntro({
   currency,
@@ -168,57 +156,32 @@ export function LaunchIntro({
         paddingRight: 'max(1.25rem, env(safe-area-inset-right))',
       }}
     >
-      {/* Centerpiece: Grid Mark + Masked Wordmark + Concept Cue */}
+      {/* Centerpiece: Official Brand Emblem (80x80) + Masked Typography + Concept Cue */}
       <div className="flex flex-col items-center">
-        {/* 0.00s - 0.55s: Grid Mark Ignition */}
+        {/* 0.00s - 0.88s: Grid ignites first, then 3 ascending compound ribbons sweep in */}
         <div
           aria-hidden="true"
-          className="intro-mark-settle flex h-[72px] w-[72px] items-center justify-center rounded-[22px] border border-zinc-950/[0.06] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:h-[76px] sm:w-[76px] dark:border-white/[0.08] dark:bg-[#111113]"
+          className="intro-mark-settle flex items-center justify-center drop-shadow-[0_6px_18px_rgba(2,76,52,0.14)] dark:drop-shadow-[0_8px_22px_rgba(16,185,129,0.16)]"
         >
-          <svg
-            viewBox="0 0 60 60"
-            className="h-[52px] w-[52px] sm:h-[56px] sm:w-[56px]"
-            fill="none"
-          >
-            {GRID_CELLS.map((cell) => (
-              <g key={cell.key}>
-                {/* Base neutral ink cell */}
-                <rect
-                  x={cell.x}
-                  y={cell.y}
-                  width="10"
-                  height="10"
-                  rx="2.6"
-                  className="fill-zinc-950/[0.08] dark:fill-white/[0.11]"
-                />
-                {/* Emerald lit cell fading in diagonally */}
-                <rect
-                  x={cell.x}
-                  y={cell.y}
-                  width="10"
-                  height="10"
-                  rx="2.6"
-                  className="intro-cell-ignite fill-[#059669] dark:fill-[#10B981]"
-                  style={{
-                    transformOrigin: `${cell.x + 5}px ${cell.y + 5}px`,
-                    animationDelay: `${cell.wave * 68}ms`,
-                  }}
-                />
-              </g>
-            ))}
-          </svg>
+          <BrandMark size={80} animated idPrefix="intro-brand" />
         </div>
 
-        {/* 0.35s - 1.00s: Masked Wordmark */}
-        <div className="mt-5 overflow-hidden py-0.5">
-          <h2 className="intro-wordmark-rise text-[26px] font-semibold tracking-[-0.035em] text-[#09090B] sm:text-[30px] dark:text-[#FAFAFA]">
+        {/* 0.55s - 1.10s: Masked Wordmark */}
+        <div className="mt-6 overflow-hidden py-0.5">
+          <h2
+            className="intro-wordmark-rise text-[20px] font-semibold tracking-[0.12em] uppercase text-[#09090B] sm:text-[22px] dark:text-[#FAFAFA]"
+            style={{ animationDelay: '520ms' }}
+          >
             365 Challenge
           </h2>
         </div>
 
         {/* Concept Cue: Day 1 -> 365 · formattedGoal */}
         <div className="mt-1.5 overflow-hidden py-0.5">
-          <p className="intro-cue-rise text-[13px] font-medium text-[#71717A] tabular-nums sm:text-sm dark:text-[#A1A1AA]">
+          <p
+            className="intro-cue-rise text-[13px] font-medium text-[#71717A] tabular-nums sm:text-sm dark:text-[#A1A1AA]"
+            style={{ animationDelay: '620ms' }}
+          >
             <span>Day 1 → </span>
             <span className="inline-block w-[3ch] text-right font-semibold text-[#09090B]/85 dark:text-[#FAFAFA]/85">
               {displayDay}
@@ -231,7 +194,7 @@ export function LaunchIntro({
         </div>
       </div>
 
-      {/* 0.55s - 1.25s: Subtle Monochrome Publisher Signature */}
+      {/* 0.70s - 1.35s: Subtle Monochrome Publisher Signature */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 text-[#71717A] dark:text-[#A1A1AA]"
@@ -251,9 +214,13 @@ export function LaunchIntro({
             strokeLinecap="round"
             strokeLinejoin="round"
             className="intro-w-stroke"
+            style={{ animationDelay: '700ms' }}
           />
         </svg>
-        <span className="intro-signature-rise text-[10px] font-medium tracking-[0.22em] uppercase opacity-75">
+        <span
+          className="intro-signature-rise text-[10px] font-medium tracking-[0.22em] uppercase opacity-75"
+          style={{ animationDelay: '760ms' }}
+        >
           The Wizer Co.
         </span>
       </div>

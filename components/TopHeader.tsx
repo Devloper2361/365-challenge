@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Download,
-  LayoutGrid,
   Moon,
   MoreHorizontal,
   Play,
@@ -13,6 +12,7 @@ import {
   Sun,
   Upload,
 } from 'lucide-react';
+import { BrandMark } from './BrandMark';
 import { CURRENCY_LIST } from '@/lib/challenge';
 import type { OfflineStatus } from '@/hooks/usePwa';
 import type { CurrencyCode, ThemeMode, ViewMode } from '@/types/challenge';
@@ -93,20 +93,25 @@ export function TopHeader({
       <div
         className={`safe-x mx-auto flex max-w-6xl items-center justify-between gap-3 py-3 sm:py-3.5 ${revealClassName}`}
       >
-        {/* Left: minimal emerald grid mark + crisp title */}
-        <div className="flex min-w-0 items-center gap-2.5">
-          <div
-            aria-hidden="true"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-600/10 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400"
-          >
-            <LayoutGrid className="h-4 w-4" strokeWidth={2.2} />
-          </div>
+        {/* Left: official 365 Challenge brand mark + crisp stacked title */}
+        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+          <BrandMark
+            size={36}
+            idPrefix="header-brand"
+            className="h-9 w-9 shrink-0 drop-shadow-[0_1px_2px_rgba(2,76,52,0.12)]"
+          />
           <div className="min-w-0 leading-tight">
-            <h1 className="truncate text-[15px] font-semibold tracking-[-0.02em] text-[#09090B] sm:text-base dark:text-[#FAFAFA]">
+            <h1 className="truncate text-[15px] font-semibold tracking-[-0.025em] text-[#09090B] sm:text-base dark:text-[#FAFAFA]">
               365 Challenge
             </h1>
-            <p className="hidden text-[11px] font-medium text-[#71717A] sm:block dark:text-[#A1A1AA]">
-              Day 1 to 365
+            <p className="truncate text-[10.5px] font-medium text-[#71717A] sm:text-[11px] dark:text-[#A1A1AA]">
+              <span className="hidden sm:inline">Day 1 to 365</span>
+              <span aria-hidden="true" className="mx-1.5 hidden text-zinc-300 sm:inline dark:text-zinc-700">
+                ·
+              </span>
+              <span className="text-[#71717A]/90 dark:text-[#A1A1AA]/90">
+                By The Wizer Co.
+              </span>
             </p>
           </div>
         </div>
@@ -304,7 +309,7 @@ export function TopHeader({
                       <span>{offlineLabel}</span>
                     </span>
                     <span className="text-[10px] font-medium tabular-nums text-[#71717A]/65 dark:text-[#A1A1AA]/60">
-                      v3
+                      v4
                     </span>
                   </div>
                   <p className="mt-1 text-[10px] leading-snug text-[#71717A]/80 dark:text-[#A1A1AA]/75">

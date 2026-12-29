@@ -2,13 +2,18 @@
   "id": "/",
   "name": "365 Challenge",
   "short_name": "365",
-  "description": "Offline-first 365-day investment challenge tracker",
+  "description": "Offline-first 365-day investment challenge tracker by The Wizer Co.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#FAFAF9",
   "theme_color": "#059669",
   "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "32x32 16x16",
+      "type": "image/x-icon"
+    },
     {
       "src": "/icons/icon-192.png",
       "sizes": "192x192",
