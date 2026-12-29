@@ -291,16 +291,21 @@ export function TopHeader({
                 <div className="my-1 border-t border-zinc-950/[0.06] dark:border-white/[0.08]" />
 
                 <div className="px-3 py-1.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#71717A] dark:text-[#A1A1AA]">
-                    <CheckCircle2
-                      className={`h-3 w-3 shrink-0 ${
-                        offlineStatus === 'ready'
-                          ? 'text-emerald-600 dark:text-emerald-400'
-                          : 'text-[#71717A] dark:text-[#A1A1AA]'
-                      }`}
-                      aria-hidden="true"
-                    />
-                    <span>{offlineLabel}</span>
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-[#71717A] dark:text-[#A1A1AA]">
+                    <span className="flex items-center gap-1.5">
+                      <CheckCircle2
+                        className={`h-3 w-3 shrink-0 ${
+                          offlineStatus === 'ready'
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-[#71717A] dark:text-[#A1A1AA]'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span>{offlineLabel}</span>
+                    </span>
+                    <span className="text-[10px] font-medium tabular-nums text-[#71717A]/65 dark:text-[#A1A1AA]/60">
+                      v3
+                    </span>
                   </div>
                   <p className="mt-1 text-[10px] leading-snug text-[#71717A]/80 dark:text-[#A1A1AA]/75">
                     Data stays on this device. Export JSON occasionally to back up.

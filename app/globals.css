@@ -277,16 +277,19 @@
   .popover-enter,
   .milestone-particle,
   .skeleton-pulse,
-  .intro-mark-settle,
-  .intro-cell-ignite,
-  .intro-wordmark-rise,
-  .intro-cue-rise,
-  .intro-w-stroke,
-  .intro-signature-rise,
-  .intro-overlay-exit,
-  .intro-overlay-skip,
   .reveal-stagger {
     animation: none !important;
+  }
+  [data-testid="launch-intro"]:not([data-force-motion="true"]) .intro-mark-settle,
+  [data-testid="launch-intro"]:not([data-force-motion="true"]) .intro-cell-ignite,
+  [data-testid="launch-intro"]:not([data-force-motion="true"]) .intro-wordmark-rise,
+  [data-testid="launch-intro"]:not([data-force-motion="true"]) .intro-cue-rise,
+  [data-testid="launch-intro"]:not([data-force-motion="true"]) .intro-w-stroke,
+  [data-testid="launch-intro"]:not([data-force-motion="true"]) .intro-signature-rise {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    stroke-dashoffset: 0 !important;
   }
   .tile-highlight {
     outline: 2px solid #10b981;

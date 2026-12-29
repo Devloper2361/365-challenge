@@ -155,8 +155,11 @@ export function usePwa() {
       try {
         const registration = await navigator.serviceWorker.register('/sw.js', {
           scope: '/',
+          updateViaCache: 'none',
         });
         if (!active) return;
+
+        registration.update().catch(() => {});
 
         if (registration.active) {
           sendWarmAssets(registration.active);

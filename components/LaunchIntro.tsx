@@ -6,6 +6,7 @@ import type { CurrencyCode } from '@/types/challenge';
 
 interface LaunchIntroProps {
   currency: CurrencyCode;
+  forceMotion?: boolean;
   onRevealStart: () => void;
   onComplete: () => void;
 }
@@ -31,6 +32,7 @@ const GRID_CELLS = [
 
 export function LaunchIntro({
   currency,
+  forceMotion = false,
   onRevealStart,
   onComplete,
 }: LaunchIntroProps) {
@@ -80,8 +82,9 @@ export function LaunchIntro({
     }, duration);
   }, []);
 
-  // Main choreography timers & rAF 1 -> 365 concept counter
+  // Main choreography timers & rAF 1 -> 365 concept counter (isolated to mount only)
   useEffect(() => {
+    hasExitedRef.current = false;
     const startTime = performance.now();
 
     const tick = (now: number) => {
@@ -93,7 +96,6 @@ export function LaunchIntro({
       }
 
       const progress = Math.min(1, (elapsed - COUNTER_START_MS) / COUNTER_DURATION_MS);
-      // Cubic ease-out for calm, refined settling on 365
       const eased = 1 - Math.pow(1 - progress, 3);
       const nextDay = Math.min(TOTAL_DAYS, Math.max(1, Math.round(1 + (TOTAL_DAYS - 1) * eased)));
       setDisplayDay(nextDay);
@@ -112,11 +114,20 @@ export function LaunchIntro({
     }, EXIT_START_MS);
 
     return () => {
-      if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
-      if (exitTimerRef.current !== null) window.clearTimeout(exitTimerRef.current);
-      if (completeTimerRef.current !== null) window.clearTimeout(completeTimerRef.current);
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      if (exitTimerRef.current !== null) {
+        window.clearTimeout(exitTimerRef.current);
+        exitTimerRef.current = null;
+      }
+      if (completeTimerRef.current !== null) {
+        window.clearTimeout(completeTimerRef.current);
+        completeTimerRef.current = null;
+      }
     };
-  }, [triggerExit]);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keyboard skip: Escape / Space / Enter
   useEffect(() => {
@@ -138,11 +149,12 @@ export function LaunchIntro({
   return (
     <div
       data-testid="launch-intro"
+      data-force-motion={forceMotion ? 'true' : undefined}
       role="dialog"
       aria-modal="true"
       aria-label="365 Challenge launch animation. Tap or press Escape to skip."
       onClick={() => triggerExit(true)}
-      className={`fixed inset-0 z-50 flex cursor-pointer select-none flex-col items-center justify-center bg-[#FAFAF9] px-6 text-[#09090B] dark:bg-[#09090B] dark:text-[#FAFAFA] ${
+      className={`fixed inset-0 z-[9999] flex min-h-[100dvh] cursor-pointer touch-manipulation select-none flex-col items-center justify-center bg-[#FAFAF9] px-6 opacity-100 text-[#09090B] dark:bg-[#09090B] dark:text-[#FAFAFA] ${
         exiting
           ? skipFast
             ? 'pointer-events-none intro-overlay-skip'

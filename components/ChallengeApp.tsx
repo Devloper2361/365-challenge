@@ -91,7 +91,8 @@ export function ChallengeApp() {
       visible: play,
       revealed: !play,
       staggering: false,
-      instanceKey: 0,
+      forceMotion: false,
+      runId: 0,
     };
   });
 
@@ -112,16 +113,6 @@ export function ChallengeApp() {
       root.classList.remove('dark');
     }
   }, [settings.theme]);
-
-  // Persist sessionStorage flag once intro has been shown (Strict Mode safe)
-  useEffect(() => {
-    if (!introState.visible) return;
-    try {
-      window.sessionStorage.setItem(INTRO_SESSION_KEY, '1');
-    } catch {
-      // Ignore storage restrictions
-    }
-  }, [introState.visible]);
 
   useEffect(() => {
     saveSettings(settings);
@@ -440,6 +431,11 @@ export function ChallengeApp() {
   }, []);
 
   const handleIntroComplete = useCallback(() => {
+    try {
+      window.sessionStorage.setItem(INTRO_SESSION_KEY, '1');
+    } catch {
+      // Ignore storage restrictions
+    }
     setIntroState((prev) => ({
       ...prev,
       visible: false,
@@ -457,7 +453,8 @@ export function ChallengeApp() {
       visible: true,
       revealed: false,
       staggering: false,
-      instanceKey: prev.instanceKey + 1,
+      forceMotion: true,
+      runId: prev.runId + 1,
     }));
   }, [dismissToast]);
 
@@ -732,8 +729,9 @@ export function ChallengeApp() {
       {/* Minimal Launch Intro Animation Overlay */}
       {introState.visible && (
         <LaunchIntro
-          key={introState.instanceKey}
+          key={introState.runId}
           currency={settings.currency}
+          forceMotion={introState.forceMotion}
           onRevealStart={handleIntroRevealStart}
           onComplete={handleIntroComplete}
         />
